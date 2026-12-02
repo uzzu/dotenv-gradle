@@ -1,4 +1,3 @@
-import org.gradle.kotlin.dsl.registering
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -73,7 +72,6 @@ publishing {
     }
 }
 
-@Suppress("UnstableApiUsage")
 gradlePlugin {
     website = "https://github.com/uzzu/dotenv-gradle"
     vcsUrl = "https://github.com/uzzu/dotenv-gradle.git"
@@ -90,7 +88,8 @@ gradlePlugin {
 }
 
 if (env.PUBLISH_PRODUCTION.isPresent) {
-    val setPublishingSecrets by tasks.registering {
+    val setPublishingSecrets by tasks.register<Task>("setPublishingSecrets") {
+        group = "publishing"
         description = "Add secret for publishing"
         doLast {
             System.setProperty("gradle.publish.key", env.GRADLE_PUBLISH_KEY.value)
