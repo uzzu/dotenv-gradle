@@ -117,38 +117,22 @@ internal class ConfigurationResolver(
     }
 
     private fun Project.stringProperty(key: String, defaultValue: String): String =
-        if (properties.containsKey(key)) {
-            properties[key] as String
-        } else {
-            defaultValue
-        }
+        findProperty(key)?.toString() ?: defaultValue
 
     private fun Project.boolProperty(key: String, defaultValue: Boolean): Boolean =
-        if (properties.containsKey(key)) {
-            @Suppress("MoveVariableDeclarationIntoWhen", "RedundantSuppression")
-            val value = properties[key] as String
-            when (value) {
-                "true" -> {
-                    true
-                }
-
-                "false" -> {
-                    false
-                }
-
-                else -> {
-                    this@ConfigurationResolver.logger.warn(
-                        buildString {
-                            append("Could not resolve Boolean properties for key $key.")
-                            append(""" Expect should be set "true" or "false", but was "$value". """)
-                            append(" The plugin uses default value $defaultValue.")
-                        }
-                    )
-                    defaultValue
-                }
+        when (val value = findProperty(key)?.toString()) {
+            "true" -> { true }
+            "false" -> { false }
+            else -> {
+                this@ConfigurationResolver.logger.warn(
+                    buildString {
+                        append("Could not resolve Boolean properties for key $key.")
+                        append(""" Expect should be set "true" or "false", but was "$value". """)
+                        append(" The plugin uses default value $defaultValue.")
+                    }
+                )
+                defaultValue
             }
-        } else {
-            defaultValue
         }
 }
 
