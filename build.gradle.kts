@@ -4,7 +4,6 @@ import kotlin.streams.asSequence
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
 
 plugins {
     base
@@ -14,7 +13,7 @@ plugins {
     alias(libs.plugins.gradle.plugin.publish) apply false
 }
 
-val reportMerge by tasks.registering(ReportMergeTask::class) {
+val reportMerge = tasks.register<ReportMergeTask>("reportMerge") {
     output.set(rootProject.layout.buildDirectory.file("reports/detekt/detekt-merged-report.sarif"))
 }
 
@@ -33,9 +32,11 @@ fun Project.detektConfigurationRoot(
     val allKtsFiles = allKtsFiles()
     detektConfigurationShared(
         reportMergeTask = reportMergeTask,
-        source = allKtsFiles
-            + allBuildSrcKtFiles()
-            + files("src"),
+        source = buildList {
+            addAll(allKtsFiles)
+            addAll(this@detektConfigurationRoot.allBuildSrcKtFiles())
+            addAll(this@detektConfigurationRoot.files("src"))
+        },
     )
 }
 
@@ -63,38 +64,39 @@ fun Project.detektConfigurationShared(
     }
 }
 
+fun Path.isInIgnoredDir(root: Path, ignoredDirs: Set<String>): Boolean =
+    root.relativize(this).any { it.toString() in ignoredDirs }
+
 fun Project.allBuildSrcKtFiles(): List<Path> {
-    if (!file(rootProject.projectDir.path + "/buildSrc").exists()) {
+    val root = rootProject.projectDir.toPath().resolve("buildSrc")
+    if (!Files.exists(root)) {
         return emptyList()
     }
-    val ignoringPath = listOf(".git/", "build/", ".gradle/")
-    val ktPattern = "glob:**/*.kt"
-    val ktsPattern = "glob:**/*.kts"
-    val ktMatcher = FileSystems.getDefault().getPathMatcher(ktPattern)
-    val ktsMatcher = FileSystems.getDefault().getPathMatcher(ktsPattern)
-    val results = Files.walk(Paths.get(rootProject.projectDir.path + "/buildSrc"))
+
+    val ignoredDirs = setOf(".git", "build", ".gradle")
+    val ktMatcher = FileSystems.getDefault().getPathMatcher("glob:**/*.kt")
+    val ktsMatcher = FileSystems.getDefault().getPathMatcher("glob:**/*.kts")
+    return Files.walk(root).use { stream ->
+        stream
         .asSequence()
-        .filter {
-            val path = it.toString()
-            !ignoringPath.contains(path) &&
-                (ktMatcher.matches(it) || ktsMatcher.matches(it))
+        .filter { path ->
+            !path.isInIgnoredDir(root, ignoredDirs) &&
+            (ktMatcher.matches(path) || ktsMatcher.matches(path))
         }
         .toList()
-    return results
+    }
 }
 
 fun Project.allKtsFiles(): List<Path> {
-    val ignoringPath = listOf(".git/", "build/", ".gradle/", "src/")
-    val pattern = "glob:**/*.kts"
-    val matcher = FileSystems.getDefault().getPathMatcher(pattern)
-    val results = Files.walk(Paths.get(projectDir.path))
+    val ignoredDirs = setOf(".git", "build", ".gradle", "src")
+    val root = projectDir.toPath()
+    val matcher = FileSystems.getDefault().getPathMatcher("glob:**/*.kts")
+    return Files.walk(root).use { stream ->
+        stream
         .asSequence()
-        .filter {
-            val path = it.toString()
-            !ignoringPath.contains(path) && matcher.matches(it)
-        }
+        .filter { !it.isInIgnoredDir(root, ignoredDirs) && matcher.matches(it) }
         .toList()
-    return results
+    }
 }
 
 // endregion

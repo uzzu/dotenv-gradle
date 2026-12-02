@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     `java-gradle-plugin`
     `maven-publish`
@@ -7,12 +9,12 @@ plugins {
 
 dependencies {
     compileOnly(gradleApi())
-    testImplementation(gradleTestKit())
-    testImplementation(platform(libs.junit.bom))
-    testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.vintage.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(gradleTestKit())
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.assertk)
 }
 
@@ -29,10 +31,18 @@ sourceSets {
 
 tasks {
     compileKotlin {
-        kotlinOptions.jvmTarget = JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+        compilerOptions.jvmTarget.set(
+            JvmTarget.fromTarget(
+                JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+            )
+        )
     }
     compileTestKotlin {
-        kotlinOptions.jvmTarget = JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+        compilerOptions.jvmTarget.set(
+            JvmTarget.fromTarget(
+                JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+            )
+        )
     }
     test {
         useJUnitPlatform()
@@ -62,7 +72,6 @@ publishing {
     }
 }
 
-@Suppress("UnstableApiUsage")
 gradlePlugin {
     website = "https://github.com/uzzu/dotenv-gradle"
     vcsUrl = "https://github.com/uzzu/dotenv-gradle.git"
@@ -79,7 +88,9 @@ gradlePlugin {
 }
 
 if (env.PUBLISH_PRODUCTION.isPresent) {
-    val setPublishingSecrets by tasks.creating {
+    val setPublishingSecrets by tasks.register<Task>("setPublishingSecrets") {
+        group = "publishing"
+        description = "Add secret for publishing"
         doLast {
             System.setProperty("gradle.publish.key", env.GRADLE_PUBLISH_KEY.value)
             System.setProperty("gradle.publish.secret", env.GRADLE_PUBLISH_SECRET.value)

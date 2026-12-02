@@ -26,8 +26,13 @@ class DotEnvPlugin : Plugin<Project> {
             envProvider,
             dotenvProperties
         ) as ExtensionAware
-        dotenvProperties.forEach { (name, value) ->
-            env.extensions.create(name, DotEnvProperty::class.java, envProvider, name, value)
-        }
+        dotenvProperties
+            .forEach { (name, value) ->
+                env.extensions.add(
+                    DotEnvProperty::class.java,
+                    name,
+                    DotEnvProperty(envProvider = envProvider, name, value)
+                )
+            }
     }
 }
