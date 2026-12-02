@@ -11,9 +11,8 @@ object DotEnvParser {
             .split(newLinesMatches)
             .asSequence()
             .filter { !it.trimStart().startsWith(";") && !it.trimStart().startsWith("#") }
-            .map { keyValRegex.matchEntire(it) }
-            .filterNotNull()
-            .map {
+            .mapNotNull { keyValRegex.matchEntire(it) }
+            .associate {
                 val rawKey = it.destructured.component1()
                 val rawValue = it.destructured.component2()
                 val isDoubleQuoted =
@@ -32,5 +31,4 @@ object DotEnvParser {
                 }
                 rawKey to trimmedValue
             }
-            .toMap()
 }
