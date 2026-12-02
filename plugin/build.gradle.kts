@@ -29,10 +29,18 @@ sourceSets {
 
 tasks {
     compileKotlin {
-        kotlinOptions.jvmTarget = JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+        compilerOptions.jvmTarget.set(
+            JvmTarget.fromTarget(
+                JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+            )
+        )
     }
     compileTestKotlin {
-        kotlinOptions.jvmTarget = JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+        compilerOptions.jvmTarget.set(
+            JvmTarget.fromTarget(
+                JavaVersion.toVersion(libs.versions.java.toolchain.get()).toString()
+            )
+        )
     }
     test {
         useJUnitPlatform()
@@ -79,7 +87,8 @@ gradlePlugin {
 }
 
 if (env.PUBLISH_PRODUCTION.isPresent) {
-    val setPublishingSecrets by tasks.creating {
+    val setPublishingSecrets by tasks.registering {
+        description = "Add secret for publishing"
         doLast {
             System.setProperty("gradle.publish.key", env.GRADLE_PUBLISH_KEY.value)
             System.setProperty("gradle.publish.secret", env.GRADLE_PUBLISH_SECRET.value)
