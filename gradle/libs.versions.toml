@@ -1,5 +1,5 @@
 [versions]
-java-toolchain = "8"
+java-toolchain = "17"
 
 dotenv-gradle = "4.0.0"
 kotlin = "2.4.21"
