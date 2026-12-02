@@ -109,9 +109,9 @@ internal class ConfigurationResolver(
 
     private fun Project.gradlePropertiesFromFile(): Properties {
         val result = Properties()
-        val gradlePropertiesFile = file(Project.GRADLE_PROPERTIES)
-        if (gradlePropertiesFile.exists()) {
-            gradlePropertiesFile.inputStream().use { result.load(it) }
+        val file = layout.projectDirectory.file(Project.GRADLE_PROPERTIES)
+        if (file.asFile.exists()) {
+            providers.fileContents(file).asText.get().reader().use { result.load(it) }
         }
         return result
     }
